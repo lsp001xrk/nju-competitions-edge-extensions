@@ -22,7 +22,10 @@ function worker(day, ids = ['lanqiao']) {
   const state = { settings: { disabled: {} } };
   const sent = [], tabs = [], cleared = [], warnings = [], errors = [], writes = [];
   const chrome = {
-    runtime: { onInstalled: event(), onStartup: event(), onMessage: event() },
+    runtime: {
+      onInstalled: event(), onStartup: event(), onMessage: event(),
+      getURL: path => 'chrome-extension://test/' + path,
+    },
     storage: {
       local: {
         async get(keys) {
@@ -41,6 +44,7 @@ function worker(day, ids = ['lanqiao']) {
       onAlarm: event(),
     },
     action: {
+      onClicked: event(),
       async setBadgeBackgroundColor() {},
       async setBadgeText({ text }) { this.badge = text; },
     },
@@ -81,6 +85,69 @@ function worker(day, ids = ['lanqiao']) {
     },
   };
 }
+
+test('工具栏直接跳转，复用已打开的日历并聚焦所在窗口，关闭后可重开', async () => {
+  const w = worker('2026-12-17');
+  const { runtime, action, tabs } = w.chrome;
+  const url = runtime.getURL('popup.html?mode=tab');
+  assert.equal(require('../manifest.json').action.default_popup, undefined);
+  runtime.getContexts = async ({ documentUrls }) => {
+    assert.ok(documentUrls.includes(url));
+    return [];
+  };
+  await Promise.all([action.onClicked.fire(), action.onClicked.fire()]);
+  assert.deepEqual(w.tabs, [url]);
+  const focused = [];
+  runtime.getContexts = async () => [{ tabId: 7, windowId: 8 }];
+  tabs.update = async (id, opts) => focused.push([id, opts.active]);
+  w.chrome.windows = { update: async (id, opts) => focused.push([id, opts.focused]) };
+  await action.onClicked.fire();
+  assert.deepEqual(focused, [[7, true], [8, true]]);
+  tabs.update = async () => { throw Error('tab closed'); };
+  await action.onClicked.fire();
+  assert.deepEqual(w.tabs, [url, url]);
+});
+
+test('系统通知与网页弹窗独立开关，静音保留角标且不记为已通知', async () => {
+  const w = worker('2026-12-17');
+  w.state.settings.notifications = false;
+  await w.check();
+  assert.equal(w.sent.length, 0);
+  assert.equal(w.state.widgetState[0].id, 'lanqiao');
+  assert.equal(w.chrome.action.badge, '1');
+  assert.equal(w.state.fired, undefined);
+  w.state.settings.widget = false;
+  await w.check();
+  assert.equal(w.state.widgetState, null);
+  assert.equal(w.sent.length, 0);
+  w.state.settings.notifications = true;
+  await w.check();
+  assert.equal(w.sent.length, 1);
+  assert.equal(w.state.widgetState, null);
+});
+
+test('网页悬浮球默认收起，列出全部进行中和最近的一场报名，跟随单项铃铛', async () => {
+  const w = worker('2026-12-18', ['lanqiao', 'neccs', 'mcm', 'ciciec', 'challenge']);
+  await w.check();
+  assert.equal(w.state.widgetAutoPopup, false);
+  assert.deepEqual(w.state.widgetState.map(item => [item.id, item.status]), [
+    ['lanqiao', 'open'], ['neccs', 'open'], ['ciciec', 'upcoming'],
+  ]);
+  w.state.settings.autoPopup = true;
+  w.state.settings.disabled.ciciec = true;
+  await w.check();
+  assert.equal(w.state.widgetAutoPopup, true);
+  assert.deepEqual(w.state.widgetState.map(item => item.id), ['lanqiao', 'neccs', 'challenge']);
+  w.now.setDate(19);
+  await w.check();
+  assert.deepEqual(w.state.widgetState.map(item => item.id), ['neccs', 'challenge']);
+});
+
+test('无已知报名开始日期时只列最近的截止日，避免误标为进行中', async () => {
+  const w = worker('2026-12-18', ['mcm', 'nuedc']);
+  await w.check();
+  assert.deepEqual(w.state.widgetState.map(item => [item.id, item.status]), [['mcm', 'pending']]);
+});
 
 test('最后一天首次启动仅提醒一次，再次检查不补发其余两档', async () => {
   const w = worker('2026-12-17');
@@ -164,7 +231,7 @@ test('截止日调整后仍能按新日期提醒', async () => {
   assert.match(w.sent[0].id, /2026-12-18/);
 });
 
-test('待提交状态独立触发提醒，网页摘要限两条且不带学校与政策正文', async () => {
+test('待提交状态独立触发提醒，网页摘要包含待提交且不带学校与政策正文', async () => {
   const w = worker('2026-11-03', ['fpga', 'neccs', 'mcm']);
   w.state.settings.schools = [{ id: 'test', text: '政策正文' }];
   await w.check();
@@ -172,6 +239,7 @@ test('待提交状态独立触发提醒，网页摘要限两条且不带学校�
   assert.match(w.sent[0].title, /材料提交截止/);
   assert.equal(w.state.widgetState.length, 2);
   assert.equal(w.state.widgetState[0].id, 'fpga');
+  assert.equal(w.state.widgetState[0].status, 'submission');
   assert.equal(w.state.widgetState[0].day, '2026-11-04');
   assert.equal(w.state.widgetState[0].days, 1);
   assert.doesNotMatch(JSON.stringify(w.state.widgetState), /政策正文/);

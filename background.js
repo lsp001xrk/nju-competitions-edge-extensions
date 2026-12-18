@@ -1,8 +1,32 @@
-/* 定时检查、系统通知、角标和网页悬浮窗共享的两条摘要。 */
+/* 定时检查、系统通知、角标和网页悬浮球摘要。 */
 importScripts('data.js');
 
 const D = globalThis.BAOYAN;
 const ALARM_NAME = 'baoyan-daily-check';
+
+// 只查找本扩展的日历页，不需要读取其他标签页的网址或标题。
+async function openCalendar() {
+  const url = chrome.runtime.getURL('popup.html?mode=tab');
+  try {
+    const [page] = await chrome.runtime.getContexts({
+      contextTypes: ['TAB'], documentUrls: [url, chrome.runtime.getURL('popup.html')],
+    });
+    if (page) {
+      await chrome.tabs.update(page.tabId, { active: true });
+      await chrome.windows.update(page.windowId, { focused: true });
+      return;
+    }
+  } catch {
+    // 旧浏览器没有 getContexts，或查到的页面刚刚关闭。
+  }
+  await chrome.tabs.create({ url });
+}
+
+let opening;
+chrome.action.onClicked.addListener(() => {
+  opening ??= openCalendar().finally(() => { opening = null; });
+  return opening;
+});
 
 // 浏览器更新、重启或休眠后校准闹钟。按本地时间在零点和中午更新倒计时。
 async function ensureAlarm() {
@@ -48,22 +72,29 @@ function dueReminder(view, point, leadDays, now, fired) {
 }
 
 function widgetSummary(views) {
-  return views.slice(0, 2).map(({ c, v }) => ({
+  // 已按节点时间排序。先列全部报名中和待交件项，再取下一场报名。
+  const items = views.filter(({ v }) => v.status === 'open' || v.status === 'submission');
+  const next = views.find(({ v }) => v.status === 'upcoming')
+    || views.find(({ v }) => v.status === 'pending');
+  if (next) items.push(next);
+  return items.map(({ c, v }) => ({
+    status: v.status,
     id: c.id, name: c.short, days: v.daysTo, estimated: v.estimated,
     date: D.fmtDate(v.target), day: D.dateKey(v.target), label: v.targetLabel,
   }));
 }
 
 async function check() {
-  const { settings: raw, fired = {}, widgetState } = await chrome.storage.local.get(['settings', 'fired', 'widgetState']);
+  const { settings: raw, fired = {}, widgetState, widgetAutoPopup } =
+    await chrome.storage.local.get(['settings', 'fired', 'widgetState', 'widgetAutoPopup']);
   const settings = D.readSettings(raw);
   const now = new Date();
   const enabled = D.competitionsFor(settings).filter(c => !settings.disabled[c.id]);
   const views = D.topUpcoming(enabled, now, enabled.length);
   const urgent = views.filter(({ v }) => D.dueWithin(v, now)).length;
   const summary = settings.widget ? widgetSummary(views) : null;
-  if (JSON.stringify(summary) !== JSON.stringify(widgetState)) {
-    await chrome.storage.local.set({ widgetState: summary });
+  if (settings.autoPopup !== widgetAutoPopup || JSON.stringify(summary) !== JSON.stringify(widgetState)) {
+    await chrome.storage.local.set({ widgetState: summary, widgetAutoPopup: settings.autoPopup });
   }
   await Promise.all([
     chrome.action.setBadgeBackgroundColor({ color: '#b42318' }),
@@ -82,7 +113,7 @@ async function check() {
   const due = views.flatMap(({ v }) => v.points.map(point =>
     dueReminder(v, point, settings.leadDays, now, fired)
   )).filter(Boolean);
-  if (due.length && await chrome.notifications.getPermissionLevel() === 'granted') {
+  if (settings.notifications && due.length && await chrome.notifications.getPermissionLevel() === 'granted') {
     for (const { notificationId, record, options } of due) {
       try {
         await chrome.notifications.create(notificationId, options);

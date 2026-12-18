@@ -1,4 +1,4 @@
-/* 工具栏弹窗采用确定的首帧宽度，独立标签页在宽屏下增加月历。 */
+/* 赛事日历在宽屏下常驻月历与提醒设置。 */
 :root {
   --ink: #1c223b;
   --sub: #626b82;
@@ -20,10 +20,7 @@
   scrollbar-color: #c5c8db transparent;
 }
 * { box-sizing: border-box; }
-html.is-popup { width: var(--popup-w, 720px); }
-html.is-popup body { min-height: 480px; }
-html.is-tab { width: 100%; }
-[hidden], .is-tab #openTab, .narrow-hint { display: none !important; }
+[hidden], .narrow-hint { display: none !important; }
 body, h1, h2, h3, p, button, input, select { margin: 0; }
 button, input, select { font: inherit; color: inherit; }
 button, select, input[type="checkbox"], summary { cursor: pointer; }
@@ -290,6 +287,8 @@ aside { align-self: start; position: sticky; top: 18px; display: grid; gap: 16px
 .setting input:checked { background: var(--accent); }
 .setting input:checked::after { transform: translateX(16px); }
 #reminders p { color: var(--sub); line-height: 1.65; font-size: 12px; margin-top: 6px; }
+#reminders #widgetHint { margin: -2px 0 10px; }
+#widgetHint + .setting { border-top: 1px solid var(--rule); }
 
 /* 对话框 */
 dialog {
@@ -334,7 +333,7 @@ dialog .close { position: absolute; top: 13px; right: 13px; }
 }
 #toast.show { visibility: visible; }
 
-/* 工具栏和独立标签页使用相同的日程和设置。 */
+/* 窄屏时通过工具栏打开月历和设置。 */
 @media (min-width: 1020px) {
   #calendarBtn, #reminderBtn { display: none; }
   .mast .frame { gap: 34px; }

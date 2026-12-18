@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="web" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.1m3 0h.1"/><rect x="12" y="13" width="6" height="4" rx="1"/></symbol>
+  <symbol id="ball" viewBox="0 0 24 24"><circle cx="11" cy="13" r="8.5"/><circle cx="18.5" cy="5.5" r="3.5" fill="currentColor" stroke="white"/><path d="M8 13h6m-3-3v6"/></symbol>
   <symbol id="brand" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></symbol>
   <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h.1m4 0h.1m4 0h.1M8 17h.1m4 0h.1"/></symbol>
   <symbol id="school" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5zM6 11v5q6 6 12 0v-5m4-2v7"/></symbol>

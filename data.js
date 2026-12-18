@@ -697,6 +697,8 @@ function readSettings(raw) {
     major: MAJORS.some(m => m.id === s.major) ? s.major : 'ee',
     leadDays: [7, 14, 30].includes(s.leadDays) ? s.leadDays : 14,
     widget: s.widget !== false,
+    notifications: s.notifications !== false,
+    autoPopup: s.autoPopup === true,
     disabled: s.disabled || {},
   };
 }
@@ -707,7 +709,7 @@ function competitionsFor(settings) {
   );
 }
 
-// 弹窗、标签页、后台都可能修改设置。跨上下文串行完成整次读、改、写。
+// 日历和后台都可能修改设置。跨上下文串行完成整次读、改、写。
 function updateSettings(change) {
   return navigator.locks.request('baoyan-settings', async () => {
     const { settings: raw } = await chrome.storage.local.get('settings');

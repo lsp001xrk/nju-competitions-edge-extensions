@@ -1,7 +1,6 @@
 {
   "action": {
-    "default_popup": "popup.html",
-    "default_title": "南大保研赛事提醒"
+    "default_title": "打开保研赛事日历"
   },
   "background": {
     "service_worker": "background.js"
@@ -31,5 +30,5 @@
       "run_at": "document_idle"
     }
   ],
-  "version": "1.7.0"
+  "version": "1.8.0"
 }

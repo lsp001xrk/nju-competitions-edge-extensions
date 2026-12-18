@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>保研赛事提醒</title>
-<script src="popup-mode.js"></script>
+<link rel="icon" href="icons/icon48.png">
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-<div class="narrow-hint">窗口过窄，请按 Ctrl + 0 复位缩放后重新打开弹窗。</div>
+<div class="narrow-hint">窗口过窄，请按 Ctrl + 0 复位缩放。</div>
 <header class="mast">
   <div class="frame">
     <div class="brand"><i data-icon="brand"></i><h1>保研赛事提醒</h1></div>
@@ -19,7 +19,6 @@
     <div class="actions">
       <button id="policyBtn" title="查看政策或导入 PDF" aria-haspopup="dialog"><i data-icon="doc"></i>学校政策</button>
       <button class="icon-btn" id="reminderBtn" aria-label="提醒设置" title="提醒设置" aria-haspopup="dialog"><i data-icon="gear"></i></button>
-      <button class="icon-btn" id="openTab" aria-label="在新标签页打开" title="在新标签页打开"><i data-icon="expand"></i></button>
     </div>
   </div>
 </header>
@@ -89,11 +88,14 @@
     </section>
     <section class="panel" id="reminders" aria-label="提醒设置">
       <div class="panel-title"><h2>提醒设置</h2><button id="showEnabled"></button></div>
+      <label class="setting" for="widget"><i data-icon="ball"></i>网页悬浮球<input type="checkbox" role="switch" id="widget" checked></label>
+      <label class="setting" for="autoPopup"><i data-icon="web"></i>自动弹出赛事<input type="checkbox" role="switch" id="autoPopup" aria-describedby="widgetHint"></label>
+      <p id="widgetHint">关闭自动弹窗后，鼠标移到「保」字球上即可查看进行中的赛事和下一场报名。</p>
+      <label class="setting" for="notifications"><i data-icon="bell"></i>系统通知<input type="checkbox" role="switch" id="notifications" checked></label>
       <label class="setting" for="leadDays"><i data-icon="clock"></i>提前提醒
         <select id="leadDays"><option value="7">7 天</option><option value="14" selected>14 天</option><option value="30">30 天</option></select>
       </label>
-      <label class="setting" for="widget"><i data-icon="expand"></i>网页悬浮窗<input type="checkbox" id="widget" checked></label>
-      <p>截止前 3 天和 1 天还会提醒。点击赛事旁的铃铛，可单独开启或关闭提醒。</p>
+      <p id="leadHint">截止前 3 天和 1 天还会提醒。用赛事旁的铃铛选择要关注的赛事。</p>
     </section>
   </aside>
 </div>

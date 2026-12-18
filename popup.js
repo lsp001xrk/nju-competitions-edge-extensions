@@ -1,15 +1,17 @@
-/* 弹窗与标签页共享同一视图。搜索和筛选只改变本页显示，不修改提醒设置。 */
+/* 搜索和筛选只改变本页显示，不修改提醒设置。 */
 const D = globalThis.BAOYAN;
 const P = globalThis.BAOYAN_POLICY;
 const A = globalThis.BAOYAN_AGENDA;
 const $ = id => document.getElementById(id);
 const $school = $('school'), $major = $('major'), $lead = $('leadDays'), $widget = $('widget');
+const $notifications = $('notifications'), $autoPopup = $('autoPopup');
 const $list = $('list'), $query = $('search'), $panel = $('importPanel');
 const filterButtons = document.querySelectorAll('[data-filter]');
 const pendingReminders = new Map();
 let settings, entries = [], renderedDay, month, events;
 let filter = 'all', selectedDay = '', autoOpened;
 let toastTimer, pending, parsing;
+let notificationDenied = false;
 
 function toast(message) {
   $('toast').textContent = message;
@@ -36,6 +38,13 @@ function syncSettings(raw) {
   $major.title = $major.selectedOptions[0].textContent;
   $lead.value = String(settings.leadDays);
   $widget.checked = settings.widget;
+  $notifications.checked = settings.notifications;
+  $('notificationHint').hidden = !settings.notifications || !notificationDenied;
+  $lead.disabled = !settings.notifications;
+  $('leadHint').hidden = !settings.notifications;
+  $autoPopup.checked = settings.autoPopup;
+  $autoPopup.disabled = !settings.widget;
+  $('widgetHint').hidden = !settings.widget;
   if (majorChanged || schoolChanged) {
     filter = 'all';
     selectedDay = '';
@@ -547,9 +556,9 @@ async function init() {
     if (area === 'local' && changes.settings) syncSettings(changes.settings.newValue);
   });
 
-  for (const field of [$major, $school, $lead, $widget]) {
+  for (const field of [$major, $school, $lead, $widget, $autoPopup, $notifications]) {
     field.addEventListener('change', () => {
-      const value = field === $widget ? field.checked : field === $lead ? Number(field.value) : field.value;
+      const value = field.type === 'checkbox' ? field.checked : field === $lead ? Number(field.value) : field.value;
       save(s => { s[field.id] = value; });
     });
   }
@@ -571,7 +580,6 @@ async function init() {
   });
 
   bindAgenda();
-  $('openTab').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('popup.html?mode=tab') }));
   $('importBtn').addEventListener('click', () => $('pdfFile').click());
   $('pdfFile').addEventListener('change', onPdfPicked);
   $('matchList').addEventListener('change', updateMatchCount);
@@ -586,7 +594,8 @@ async function init() {
 
   // 常驻标签页跨日时刷新，休眠后重新可见时也进行校准。
   async function checkNotificationPermission() {
-    $('notificationHint').hidden = await chrome.notifications.getPermissionLevel() !== 'denied';
+    notificationDenied = await chrome.notifications.getPermissionLevel() === 'denied';
+    $('notificationHint').hidden = !settings.notifications || !notificationDenied;
   }
   function refreshDay() {
     if (D.dateKey(new Date()) !== renderedDay) buildCards();
